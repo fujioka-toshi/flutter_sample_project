@@ -1,32 +1,27 @@
-
-name: Test
-
-on:
-  push:
-    branches: [main, master]
-  pull_request:
-    branches: [main, master]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: "3.41.5"
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Analyze
-        run: flutter analyze
-
-      - name: Run tests
-        run: flutter test
+# .gitlab-ci.yml（リポジトリ直下に置く）
+stages:
+  - test
+variables:
+  FLUTTER_VERSION: "3.41.5"
+# Flutter SDK のキャッシュ（任意）
+cache:
+  key: "${CI_COMMIT_REF_SLUG}-flutter"
+  paths:
+    - .pub-cache/
+    - .dart_tool/
+before_script:
+  - apt-get update -qq && apt-get install -y -qq curl git unzip xz-utils
+  - git clone https://github.com/flutter/flutter.git -b stable --depth 1 $HOME/flutter
+  - export PATH="$HOME/flutter/bin:$PATH"
+  - flutter --version
+  - flutter pub get
+flutter:test:
+  stage: test
+  image: ubuntu:22.04
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "master"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - flutter analyze
+    - flutter test
